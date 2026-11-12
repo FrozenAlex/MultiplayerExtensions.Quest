@@ -1,3 +1,4 @@
+#include "multiplayer-core/shared/Networking/MultiplayerTypes.hpp"
 #include "Environment/MpexAvatarNameTag.hpp"
 
 #include "bsml/shared/Helpers/utilities.hpp"
@@ -13,11 +14,11 @@ DEFINE_TYPE(MultiplayerExtensions::Environment, MpexAvatarNameTag);
 
 namespace MultiplayerExtensions::Environment {
     void MpexAvatarNameTag::ctor() {
-        INVOKE_BASE_CTOR(classof(UnityEngine::MonoBehaviour*));
+        INVOKE_BASE_CTOR(i2c::class_of<UnityEngine::MonoBehaviour*>());
         _playerIcons = IconDict::New_ctor();
     }
 
-    void MpexAvatarNameTag::Inject(GlobalNamespace::IConnectedPlayer* player, MultiplayerCore::Players::MpPlayerManager* playerManager, Players::MpexPlayerManager* mpexPlayerManager, Utilities::SpriteManager* spriteManager) {
+    void MpexAvatarNameTag::Inject(GlobalNamespace::IBeatSaberConnectedPlayer* player, MultiplayerCore::Players::MpPlayerManager* playerManager, Players::MpexPlayerManager* mpexPlayerManager, Utilities::SpriteManager* spriteManager) {
         _player = player;
         _playerManager = playerManager;
         _mpexPlayerManager = mpexPlayerManager;
@@ -44,15 +45,15 @@ namespace MultiplayerExtensions::Environment {
         if (auto nativeNameScript = _nameText->GetComponent<ConnectedPlayerName*>()) {
             UnityEngine::Object::DestroyImmediate(nativeNameScript);
         }
-        _nameText->set_text(_player->get_userName());
+        _nameText->set_text(MultiplayerCore::ConnectedPlayer(_player)->get_userName());
         _nameText->set_color({1, 1, 1, 1});
 
         MultiplayerExtensions::Players::MpexPlayerData* mpexData = nullptr;
-        if (_mpexPlayerManager->TryGetPlayer(_player->get_userId(), mpexData))
+        if (_mpexPlayerManager->TryGetPlayer(MultiplayerCore::ConnectedPlayer(_player)->get_userId(), mpexData))
             _nameText->set_color(mpexData->playerColor);
 
         MultiplayerCore::Players::MpPlayerData* mpData = nullptr;
-        if (_playerManager->TryGetPlayer(_player->get_userId(), mpData))
+        if (_playerManager->TryGetPlayer(MultiplayerCore::ConnectedPlayer(_player)->get_userId(), mpData))
             SetPlatformData(mpData);
     }
 
@@ -66,12 +67,12 @@ namespace MultiplayerExtensions::Environment {
         _mpexPlayerManager->PlayerConnectedEvent -= {&MpexAvatarNameTag::HandleMpexData, this};
     }
 
-    void MpexAvatarNameTag::HandlePlatformData(GlobalNamespace::IConnectedPlayer* player, MultiplayerCore::Players::MpPlayerData* data) {
+    void MpexAvatarNameTag::HandlePlatformData(GlobalNamespace::IBeatSaberConnectedPlayer* player, MultiplayerCore::Players::MpPlayerData* data) {
         if (player == _player)
             SetPlatformData(data);
     }
 
-    void MpexAvatarNameTag::HandleMpexData(GlobalNamespace::IConnectedPlayer* player, Players::MpexPlayerData* data) {
+    void MpexAvatarNameTag::HandleMpexData(GlobalNamespace::IBeatSaberConnectedPlayer* player, Players::MpexPlayerData* data) {
         if (player == _player)
             _nameText->set_color(data->playerColor);
     }
@@ -98,11 +99,11 @@ namespace MultiplayerExtensions::Environment {
 
     void MpexAvatarNameTag::SetIcon(PlayerIconSlot slot, UnityEngine::Sprite* icon) {
         HMUI::ImageView* imageView = nullptr;
-        if (!_playerIcons->TryGetValue(slot, byref(imageView))) {
+        if (!_playerIcons->TryGetValue(static_cast<int>(slot), by_ref(imageView))) {
             imageView = CreateIcon();
             imageView->get_transform()->SetSiblingIndex((int)slot);
             imageView->get_gameObject()->set_name(fmt::format("MpexPlayerIcon({})", slot));
-            _playerIcons->Add(slot, imageView);
+            _playerIcons->Add(static_cast<int>(slot), imageView);
         }
 
         imageView->set_sprite(icon);

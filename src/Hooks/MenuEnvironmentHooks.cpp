@@ -1,102 +1,85 @@
 #include "hooking.hpp"
 #include "logging.hpp"
 #include "config.hpp"
-
+#include "System/String.hpp"
+#include "beatsaber-hook/shared/safeptr.hpp"
+#include "beatsaber-hook/shared/listw.hpp"
 #include "Patchers/MenuEnvironmentPatcher.hpp"
-
-#include "GlobalNamespace/ScenesTransitionSetupDataSO.hpp"
-#include "GlobalNamespace/MultiplayerLevelScenesTransitionSetupDataSO.hpp"
+#include "GlobalNamespace/MultiplayerLevelScenesTransitionSetupData.hpp"
 #include "GlobalNamespace/GameplaySetupViewController.hpp"
-
 #include "GlobalNamespace/BeatmapLevel.hpp"
-#include "GlobalNamespace/SceneInfo.hpp"
-#include "GlobalNamespace/ColorScheme.hpp"
-#include "GlobalNamespace/GameplayModifiers.hpp"
-#include "GlobalNamespace/PlayerSpecificSettings.hpp"
-#include "GlobalNamespace/PracticeSettings.hpp"
 #include "GlobalNamespace/EnvironmentInfoSO.hpp"
+#include "GlobalNamespace/EnvironmentsListModel.hpp"
 #include "GlobalNamespace/OverrideEnvironmentSettings.hpp"
 
 MAKE_AUTO_HOOK_MATCH(GameplaySetupViewController_Setup, &::GlobalNamespace::GameplaySetupViewController::Setup, void, GlobalNamespace::GameplaySetupViewController* self, bool showModifiers, bool showEnvironmentOverrideSettings, bool showColorSchemesSettings, bool showMultiplayer, ::GlobalNamespace::PlayerSettingsPanelController::PlayerSettingsPanelLayout playerSettingsPanelLayout) {
     GameplaySetupViewController_Setup(self, showModifiers, showEnvironmentOverrideSettings || (showMultiplayer && config.soloEnvironment), showColorSchemesSettings, showMultiplayer, playerSettingsPanelLayout);
 }
 
-static GlobalNamespace::EnvironmentInfoSO* originalEnvironmentInfo;
-
-MAKE_AUTO_HOOK_MATCH(MultiplayerLevelScenesTransitionSetupDataSO_Init, &::GlobalNamespace::MultiplayerLevelScenesTransitionSetupDataSO::Init, void,
-    GlobalNamespace::MultiplayerLevelScenesTransitionSetupDataSO* self,
-    ::StringW gameMode,
-    ByRef<::GlobalNamespace::BeatmapKey> beatmapKey,
-    ::GlobalNamespace::BeatmapLevel* beatmapLevel,
-    ::GlobalNamespace::IBeatmapLevelData* beatmapLevelData,
-    ::GlobalNamespace::ColorScheme* overrideColorScheme,
-    ::GlobalNamespace::GameplayModifiers* gameplayModifiers,
-    ::GlobalNamespace::PlayerSpecificSettings* playerSpecificSettings,
-    ::GlobalNamespace::PracticeSettings* practiceSettings,
-    ::GlobalNamespace::AudioClipAsyncLoader* audioClipAsyncLoader,
-    ::GlobalNamespace::SettingsManager* settingsManager,
-    ::GlobalNamespace::BeatmapDataLoader * beatmapDataLoader,
-    bool useTestNoteCutSoundEffects) {
-        auto patcher = MultiplayerExtensions::Patchers::MenuEnvironmentPatcher::get_instance();
-        if (!patcher) {
-            ERROR("MenuEnvironmentPatcher instance is null");
-            MultiplayerLevelScenesTransitionSetupDataSO_Init(self, gameMode, beatmapKey, beatmapLevel, beatmapLevelData, overrideColorScheme, gameplayModifiers, playerSpecificSettings, practiceSettings, audioClipAsyncLoader, settingsManager, beatmapDataLoader, useTestNoteCutSoundEffects);
-            return;
-        }
-
-        if (config.soloEnvironment) {
-            // prefix
-            // save original info
-            StringW environmentName = beatmapLevel->GetEnvironmentName(beatmapKey->beatmapCharacteristic, beatmapKey->difficulty)._environmentName;
-            GlobalNamespace::EnvironmentInfoSO* environmentInfo = patcher->_environmentsListModel->GetEnvironmentInfoBySerializedNameSafe(environmentName);
-            originalEnvironmentInfo = self->GetOrLoadMultiplayerEnvironmentInfo();
-            self->_loadedMultiplayerEnvironmentInfo = environmentInfo;
-            if (patcher->_gameplaySetup->get_environmentOverrideSettings()->overrideEnvironments)
-                self->_loadedMultiplayerEnvironmentInfo = patcher->_gameplaySetup->get_environmentOverrideSettings()->GetOverrideEnvironmentInfoForType(self->_loadedMultiplayerEnvironmentInfo->get_environmentType());
-            DEBUG("Replacing Original environment info: {} with solo environment info: {}", originalEnvironmentInfo->name, self->_loadedMultiplayerEnvironmentInfo->name);
-
-            MultiplayerLevelScenesTransitionSetupDataSO_Init(self, gameMode, beatmapKey, beatmapLevel, beatmapLevelData, overrideColorScheme, gameplayModifiers, playerSpecificSettings, practiceSettings, audioClipAsyncLoader, settingsManager, beatmapDataLoader, useTestNoteCutSoundEffects);
-
-            // auto multiScene = self->scenes->FirstOrDefault([](auto s){ return s->get_name()->Contains("Multiplayer"); });
-            // if (multiScene) {
-            //     ListW<::GlobalNamespace::SceneInfo*> newScenes = ListW<::GlobalNamespace::SceneInfo*>::New();
-            //     newScenes->EnsureCapacity(self->scenes.size() + 1);
-		    //     // Ensures the original environment info comes before GameCore as some mods rely on GameCore being present on the scene switch callback
-            //     for (auto info : self->scenes) {
-            //         if (info->name == "GameCore") newScenes->Add(originalEnvironmentInfo->get_sceneInfo());
-            //         newScenes->Add(info);
-            //     }
-            //     self->scenes = newScenes->ToArray();
-            // } else {
-            //     DEBUG("No multiplayer scene found");
-            // }
-
-            // postfix, restore original info
-            self->_loadedMultiplayerEnvironmentInfo = originalEnvironmentInfo;
-        } else {
-            MultiplayerLevelScenesTransitionSetupDataSO_Init(self, gameMode, beatmapKey, beatmapLevel, beatmapLevelData, overrideColorScheme, gameplayModifiers, playerSpecificSettings, practiceSettings, audioClipAsyncLoader, settingsManager, beatmapDataLoader, useTestNoteCutSoundEffects);
-        }
+namespace {
+struct EnvironmentSelection {
+    safe_ptr<GlobalNamespace::EnvironmentInfoSO*> selected;
+    std::string multiplayerScene;
+};
+thread_local EnvironmentSelection* activeSelection = nullptr;
+struct SelectionScope {
+    EnvironmentSelection* previous;
+    explicit SelectionScope(EnvironmentSelection* selected) : previous(activeSelection) { activeSelection = selected; }
+    ~SelectionScope() { activeSelection = previous; }
+};
 }
 
-// we can't hook ScenesTransitionSetupDataSO_Init so we have to get creative with other hooks
+// Init now resolves the environment through EnvironmentsListModel. Keep the override
+// confined to that synchronous Init call so unrelated environment lookups stay intact.
+MAKE_AUTO_HOOK_MATCH(EnvironmentsListModel_GetEnvironmentInfoBySerializedName,
+    &GlobalNamespace::EnvironmentsListModel::GetEnvironmentInfoBySerializedName,
+    UnityW<GlobalNamespace::EnvironmentInfoSO>, GlobalNamespace::EnvironmentsListModel* self, StringW serializedName) {
+    if (activeSelection && serializedName == "MultiplayerEnvironment") return activeSelection->selected.ptr();
+    return EnvironmentsListModel_GetEnvironmentInfoBySerializedName(self, serializedName);
+}
 
-MAKE_AUTO_HOOK_MATCH(MultiplayerLevelScenesTransitionSetupDataSO_InitAndSetupScenes, &::GlobalNamespace::MultiplayerLevelScenesTransitionSetupDataSO::InitAndSetupScenes, void, ::GlobalNamespace::MultiplayerLevelScenesTransitionSetupDataSO* self)
-{
-    MultiplayerLevelScenesTransitionSetupDataSO_InitAndSetupScenes(self);
-    // TODO: Possibly check sceneName here instead of name
-    if (config.soloEnvironment && self->scenes->FirstOrDefault([](auto s){ return s->get_name()->Contains("Multiplayer"); })) {
-        DEBUG("At least one scenes name contains Multiplayer, adding original env info");
-        ListW<::GlobalNamespace::SceneInfo*> newScenes = ListW<::GlobalNamespace::SceneInfo*>::New();
-        newScenes->EnsureCapacity(self->scenes.size() + 1);
-        for (auto info : self->scenes) {
-            // Ensures the original environment info comes before GameCore as some mods rely on GameCore being present on the scene switch callback
-            if (info->sceneName == "GameCore") {
-                DEBUG("Adding original environment info before GameCore");
-                newScenes->Add(originalEnvironmentInfo->get_sceneInfo());
-            }
-            DEBUG("Adding scene {}", info->sceneName);
-            newScenes->Add(info);
+MAKE_AUTO_HOOK_MATCH(MultiplayerLevelScenesTransitionSetupDataSO_Init, &GlobalNamespace::MultiplayerLevelScenesTransitionSetupData::Init, void,
+    GlobalNamespace::MultiplayerLevelScenesTransitionSetupData* self, GlobalNamespace::GameMode gameMode,
+    by_ref<const GlobalNamespace::BeatmapKey> beatmapKey, GlobalNamespace::BeatmapLevel* beatmapLevel,
+    GlobalNamespace::IBeatmapLevelData* beatmapLevelData, GlobalNamespace::ColorScheme* overrideColorScheme,
+    GlobalNamespace::GameplayModifiers* gameplayModifiers, GlobalNamespace::PlayerSpecificSettings* playerSpecificSettings,
+    GlobalNamespace::EnvironmentsListModel* environmentsListModel, GlobalNamespace::PracticeSettings* practiceSettings,
+    GlobalNamespace::AudioClipAsyncLoader* audioClipAsyncLoader, GlobalNamespace::SettingsManager* settingsManager,
+    GlobalNamespace::BeatmapDataLoader* beatmapDataLoader, GlobalNamespace::GameplayAdditionalInformation* gameplayAdditionalInformation) {
+    auto patcher = MultiplayerExtensions::Patchers::MenuEnvironmentPatcher::get_instance();
+    EnvironmentSelection selection;
+    if (config.soloEnvironment && patcher && beatmapLevel && environmentsListModel && patcher->_gameplaySetup) {
+        auto original = environmentsListModel->GetEnvironmentInfoBySerializedName("MultiplayerEnvironment");
+        auto selected = environmentsListModel->GetEnvironmentInfoBySerializedNameSafe(beatmapLevel->GetEnvironmentName(beatmapKey)._environmentName);
+        auto overrides = patcher->_gameplaySetup->get_environmentOverrideSettings();
+        if (selected && overrides && overrides->overrideEnvironments) {
+            auto replacement = overrides->GetOverrideEnvironmentInfoForType(selected->environmentType);
+            if (replacement) selected = replacement;
         }
-        self->scenes = newScenes->ToArray();
+        if (original && selected) {
+            selection.selected = selected.ptr();
+            selection.multiplayerScene = std::string(original->environmentSceneName);
+        }
     }
+    SelectionScope scope(selection.selected ? &selection : nullptr);
+    MultiplayerLevelScenesTransitionSetupDataSO_Init(self, gameMode, beatmapKey, beatmapLevel, beatmapLevelData,
+        overrideColorScheme, gameplayModifiers, playerSpecificSettings, environmentsListModel, practiceSettings,
+        audioClipAsyncLoader, settingsManager, beatmapDataLoader, gameplayAdditionalInformation);
+}
+
+MAKE_AUTO_HOOK_MATCH(MultiplayerLevelScenesTransitionSetupDataSO_InitAndSetupScenes,
+    &GlobalNamespace::MultiplayerLevelScenesTransitionSetupData::InitAndSetupScenes, void,
+    GlobalNamespace::MultiplayerLevelScenesTransitionSetupData* self) {
+    MultiplayerLevelScenesTransitionSetupDataSO_InitAndSetupScenes(self);
+    if (!activeSelection || activeSelection->multiplayerScene.empty()) return;
+    const auto& originalScene = activeSelection->multiplayerScene;
+    for (auto scene : self->scenes) if (std::string(scene) == originalScene) return;
+    auto scenes = ListW<StringW>::New();
+    bool added = false;
+    for (auto scene : self->scenes) {
+        if (!added && scene == "GameCore") { scenes->Add(originalScene); added = true; }
+        scenes->Add(scene);
+    }
+    if (!added) scenes->Add(originalScene);
+    self->scenes = scenes->ToArray();
 }

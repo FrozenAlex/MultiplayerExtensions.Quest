@@ -1,5 +1,8 @@
 #pragma once
+#include "beatsaber-hook/shared/listw.hpp"
+#include "System/String.hpp"
 
+#include "System/Object.hpp"
 #include "custom-types/shared/macros.hpp"
 
 #include "GlobalNamespace/GameScenesManager.hpp"

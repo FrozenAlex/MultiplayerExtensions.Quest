@@ -1,5 +1,7 @@
 #pragma once
 
+#include "beatsaber-hook/shared/callback.hpp"
+#include "System/Object.hpp"
 #include "custom-types/shared/macros.hpp"
 
 #include "GlobalNamespace/MenuEnvironmentManager.hpp"
@@ -12,8 +14,8 @@ DECLARE_CLASS_CODEGEN_INTERFACES(MultiplayerExtensions::Environment, MpexLevelEn
     public:
         static MpexLevelEndActions* get_instance();
 
-        UnorderedEventCallback<> LevelFailedEvent;
-        UnorderedEventCallback<> LevelFinishedEvent;
+        unordered_event_callback<> LevelFailedEvent;
+        unordered_event_callback<> LevelFinishedEvent;
     private:
         static MpexLevelEndActions* instance;
 };

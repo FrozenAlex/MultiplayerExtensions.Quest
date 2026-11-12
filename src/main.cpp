@@ -31,7 +31,7 @@ MPEX_EXPORT_FUNC void late_load() {
     if (!LoadConfig())
         SaveConfig();
 
-    il2cpp_functions::Init();
+    i2c::functions::initialize();
     custom_types::Register::AutoRegister();
     MultiplayerExtensions::Hooking::InstallHooks();
     BSML::Init();

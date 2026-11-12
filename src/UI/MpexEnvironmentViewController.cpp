@@ -8,7 +8,7 @@ DEFINE_TYPE(MultiplayerExtensions::UI, MpexEnvironmentViewController);
 
 namespace MultiplayerExtensions::UI {
     void MpexEnvironmentViewController::ctor() {
-        INVOKE_BASE_CTOR(classof(HMUI::ViewController*));
+        INVOKE_BASE_CTOR(i2c::class_of<HMUI::ViewController*>());
     }
 
     void MpexEnvironmentViewController::Inject(GlobalNamespace::GameplaySetupViewController* gameplaySetup) {

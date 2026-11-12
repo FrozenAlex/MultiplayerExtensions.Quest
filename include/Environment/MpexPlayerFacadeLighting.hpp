@@ -1,11 +1,12 @@
 #pragma once
 
+#include "System/Object.hpp"
 #include "custom-types/shared/macros.hpp"
 #include "lapiz/shared/macros.hpp"
 
 #include "UnityEngine/MonoBehaviour.hpp"
-#include "GlobalNamespace/IConnectedPlayer.hpp"
-#include "GlobalNamespace/IMultiplayerSessionManager.hpp"
+#include "GlobalNamespace/IBeatSaberConnectedPlayer.hpp"
+#include "GlobalNamespace/IBeatSaberMultiplayerSessionManager.hpp"
 #include "GlobalNamespace/MenuLightsManager.hpp"
 #include "GlobalNamespace/TubeBloomPrePassLight.hpp"
 #include "System/Action_1.hpp"
@@ -25,7 +26,7 @@ namespace MultiplayerExtensions::Environment {
 }
 
 DECLARE_CLASS_CODEGEN(MultiplayerExtensions::Environment, MpexPlayerFacadeLighting, UnityEngine::MonoBehaviour) {
-    DECLARE_INSTANCE_FIELD_PRIVATE(GlobalNamespace::IConnectedPlayer*, _connectedPlayer);
+    DECLARE_INSTANCE_FIELD_PRIVATE(GlobalNamespace::IBeatSaberConnectedPlayer*, _connectedPlayer);
     DECLARE_INSTANCE_FIELD_PRIVATE(GlobalNamespace::MultiplayerController*, _multiplayerController);
     DECLARE_INSTANCE_FIELD_PRIVATE(GlobalNamespace::IScoreSyncStateManager*, _scoreProvider);
     DECLARE_INSTANCE_FIELD_PRIVATE(GlobalNamespace::MultiplayerLeadPlayerProvider*, _leadPlayerProvider);
@@ -37,7 +38,7 @@ DECLARE_CLASS_CODEGEN(MultiplayerExtensions::Environment, MpexPlayerFacadeLighti
     DECLARE_INSTANCE_FIELD_PRIVATE(bool, _isLeading);
     DECLARE_INSTANCE_FIELD_PRIVATE(int, _highestCombo);
 
-    DECLARE_INJECT_METHOD(void, Inject, GlobalNamespace::IConnectedPlayer* connectedPlayer, GlobalNamespace::MultiplayerController* multiplayerController, GlobalNamespace::IScoreSyncStateManager* scoreProvider, GlobalNamespace::MultiplayerLeadPlayerProvider* leadPlayerProvider);
+    DECLARE_INJECT_METHOD(void, Inject, GlobalNamespace::IBeatSaberConnectedPlayer* connectedPlayer, GlobalNamespace::MultiplayerController* multiplayerController, GlobalNamespace::IScoreSyncStateManager* scoreProvider, GlobalNamespace::MultiplayerLeadPlayerProvider* leadPlayerProvider);
 
     DECLARE_INSTANCE_METHOD(void, Update);
     DECLARE_INSTANCE_METHOD(void, OnEnable);
