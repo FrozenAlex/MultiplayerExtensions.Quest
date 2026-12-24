@@ -10,7 +10,7 @@ DEFINE_TYPE(MultiplayerExtensions::Utilities, SpriteManager);
     sprite = nullptr
 namespace MultiplayerExtensions::Utilities {
     static UnityEngine::Sprite* LoadAssetSprite(const auto& asset) {
-        return BSML::Utilities::LoadSpriteRaw(ArrayW<uint8_t>(std::vector<uint8_t>(asset.dataStart, asset.dataEnd)));
+        return BSML::Utilities::LoadSpriteRaw(ArrayW<uint8_t>(std::vector<uint8_t>(std::begin(asset), std::end(asset))));
     }
     void SpriteManager::Initialize() {
         _oculusIcon = LoadAssetSprite(Assets::IconOculus64_png);
