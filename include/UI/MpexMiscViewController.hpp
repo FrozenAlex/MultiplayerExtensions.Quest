@@ -1,7 +1,8 @@
 #pragma once
 
-#include "custom-types/shared/macros.hpp"
-#include "bsml/shared/macros.hpp"
+#include "System/Object.hpp"
+#include "custom-types/macros.hpp"
+#include "bsml/macros.hpp"
 #include "HMUI/ViewController.hpp"
 
 DECLARE_CLASS_CODEGEN(MultiplayerExtensions::UI, MpexMiscViewController, HMUI::ViewController) {

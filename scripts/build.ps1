@@ -1,24 +1,25 @@
-Param(
-    [Parameter(Mandatory=$false)]
-    [Switch]$clean
+#!/usr/bin/env pwsh
+param(
+    [Alias('rebuild')][switch]$Clean,
+    [switch]$Offline
 )
 
-# if user specified clean, remove all build files
-if ($clean.IsPresent)
-{
-    if (Test-Path -Path "build")
-    {
-        remove-item build -R
-    }
+$ErrorActionPreference = 'Stop'
+Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
+try {
+    $restore = @('restore')
+    if ($Offline) { $restore += '--offline' }
+    & qpm2 @restore
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+    $configure = @('-G', 'Ninja', '-S', '.', '-B', 'build')
+    $configure += '-DCMAKE_BUILD_TYPE=Release'
+    & cmake @configure
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+    $build = @('--build', 'build', '--parallel', '6')
+    if ($Clean) { $build += '--clean-first' }
+    & cmake @build
+    exit $LASTEXITCODE
 }
-
-if (($clean.IsPresent) -or (-not (Test-Path -Path "build")))
-{
-    $out = new-item -Path build -ItemType Directory
-}
-
-& cmake -G "Ninja" -DCMAKE_BUILD_TYPE="RelWithDebInfo" -B ./build .
-& cmake --build ./build
-
-$ExitCode = $LastExitCode
-exit $ExitCode
+finally { Pop-Location }

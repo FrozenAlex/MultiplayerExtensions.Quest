@@ -1,18 +1,14 @@
 #include "config.hpp"
 #include "logging.hpp"
-#include "beatsaber-hook/shared/config/config-utils.hpp"
+#include "beatsaber-hook/config.hpp"
+#include "beatsaber-hook/utils.hpp"
+#include "beatsaber-hook/rapidjson.hpp"
 
 extern modloader::ModInfo modInfo;
 
 UnityEngine::Color Config::defaultPlayerColor(0.031f, 0.752f, 1.0f, 1.0f);
 
 Config config;
-
-Configuration& get_config() {
-    static Configuration config(modInfo);
-    config.Load();
-    return config;
-}
 
 #define ADD_MEMBER(member) cfg.AddMember(#member, config.member, allocator)
 #define ADD_COLOR(color) \
@@ -26,8 +22,7 @@ Configuration& get_config() {
 
 void SaveConfig() {
     INFO("Saving Config...");
-    auto& cfg = get_config().config;
-    cfg.RemoveAllMembers();
+    rapidjson::Document cfg;
     cfg.SetObject();
     auto& allocator = cfg.GetAllocator();
 
@@ -45,7 +40,10 @@ void SaveConfig() {
     ADD_COLOR(playerColor);
     ADD_COLOR(missColor);
 
-    get_config().Write();
+    rapidjson::StringBuffer buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
+    cfg.Accept(writer);
+    writefile(get_config_path(modInfo), std::string_view(buffer.GetString(), buffer.GetSize()));
 
     INFO("Config Saved!");
 }
@@ -58,7 +56,7 @@ void SaveConfig() {
 
 #define GET_FLOAT(identifier) \
     auto identifier##Itr = cfg.FindMember(#identifier);\
-    if (identifier##Itr != cfg.MemberEnd() && identifier##Itr->value.IsFloat())\
+    if (identifier##Itr != cfg.MemberEnd() && identifier##Itr->value.IsNumber())\
         config.identifier = identifier##Itr->value.GetFloat();\
     else foundEverything = false
 
@@ -75,7 +73,11 @@ void SaveConfig() {
 bool LoadConfig() {
     INFO("Loading Config...");
     bool foundEverything = true;
-    auto& cfg = get_config().config;
+    auto path = get_config_path(modInfo);
+    if (!fileexists(path)) return false;
+    rapidjson::Document cfg;
+    cfg.Parse(readfile(path));
+    if (cfg.HasParseError() || !cfg.IsObject()) return false;
 
     GET_BOOL(soloEnvironment);
     GET_BOOL(sideBySide);

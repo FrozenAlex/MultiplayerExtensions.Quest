@@ -1,11 +1,12 @@
 #pragma once
 
-#include "custom-types/shared/macros.hpp"
-#include "lapiz/shared/macros.hpp"
-#include "bsml/shared/macros.hpp"
+#include "System/Object.hpp"
+#include "custom-types/macros.hpp"
+#include "lapiz/macros.hpp"
+#include "bsml/macros.hpp"
 #include "HMUI/ViewController.hpp"
 
-#include "bsml/shared/BSML/Components/Settings/IncrementSetting.hpp"
+#include "bsml/BSML/Components/Settings/IncrementSetting.hpp"
 #include "GlobalNamespace/GameplaySetupViewController.hpp"
 
 DECLARE_CLASS_CODEGEN(MultiplayerExtensions::UI, MpexEnvironmentViewController, HMUI::ViewController) {

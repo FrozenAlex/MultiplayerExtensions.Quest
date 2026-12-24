@@ -2,7 +2,7 @@
 #include "logging.hpp"
 #include "config.hpp"
 
-#include "custom-types/shared/register.hpp"
+#include "custom-types/register.hpp"
 
 #include "Installers/AppInstaller.hpp"
 #include "Installers/GameInstaller.hpp"
@@ -11,8 +11,8 @@
 #include "Installers/MenuInstaller.hpp"
 #include "GlobalNamespace/MultiplayerLobbyInstaller.hpp"
 
-#include "lapiz/shared/zenject/Zenjector.hpp"
-#include "bsml/shared/BSML.hpp"
+#include "lapiz/zenject/Zenjector.hpp"
+#include "bsml/BSML.hpp"
 
 #include "_config.h"
 
@@ -31,7 +31,7 @@ MPEX_EXPORT_FUNC void late_load() {
     if (!LoadConfig())
         SaveConfig();
 
-    il2cpp_functions::Init();
+    i2c::functions::initialize();
     custom_types::Register::AutoRegister();
     MultiplayerExtensions::Hooking::InstallHooks();
     BSML::Init();

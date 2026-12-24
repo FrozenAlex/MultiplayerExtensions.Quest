@@ -1,12 +1,12 @@
 #include "UI/MpexSetupFlowCoordinator.hpp"
 
-#include "custom-types/shared/delegate.hpp"
+#include "custom-types/delegate.hpp"
 
 DEFINE_TYPE(MultiplayerExtensions::UI, MpexSetupFlowCoordinator);
 
 namespace MultiplayerExtensions::UI {
     void MpexSetupFlowCoordinator::ctor() {
-        INVOKE_BASE_CTOR(classof(HMUI::FlowCoordinator*));
+        INVOKE_BASE_CTOR(i2c::class_of<HMUI::FlowCoordinator*>());
         _dismissGameStartedAction = custom_types::MakeDelegate<System::Action_1<GlobalNamespace::ILevelGameplaySetupData*>*>(
             std::function<void(GlobalNamespace::ILevelGameplaySetupData*)>(
                 std::bind(&MpexSetupFlowCoordinator::DismissGameStartedEvent, this, std::placeholders::_1)

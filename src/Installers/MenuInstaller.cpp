@@ -16,7 +16,7 @@
 #include "UI/MpexSettingsViewController.hpp"
 #include "UI/MpexSetupFlowCoordinator.hpp"
 
-#include "lapiz/shared/utilities/ZenjectExtensions.hpp"
+#include "lapiz/utilities/ZenjectExtensions.hpp"
 using namespace Lapiz::Zenject::ZenjectExtensions;
 
 DEFINE_TYPE(MultiplayerExtensions::Installers, MenuInstaller);

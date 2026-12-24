@@ -3,7 +3,7 @@
 
 #include "UnityEngine/Transform.hpp"
 #include "UnityEngine/GameObject.hpp"
-#include "custom-types/shared/delegate.hpp"
+#include "custom-types/delegate.hpp"
 
 DEFINE_TYPE(MultiplayerExtensions::Environment, MpexConnectedObjectManager);
 

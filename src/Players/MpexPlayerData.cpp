@@ -2,7 +2,7 @@
 #include "config.hpp"
 #include "logging.hpp"
 
-#include "bsml/shared/StringParseHelper.hpp"
+#include "bsml/StringParseHelper.hpp"
 #include <sstream>
 
 DEFINE_TYPE(MultiplayerExtensions::Players, MpexPlayerData);

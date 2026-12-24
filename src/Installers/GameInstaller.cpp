@@ -11,7 +11,7 @@
 #include "UnityEngine/GameObject.hpp"
 #include "GlobalNamespace/MultiplayerPlayersManager.hpp"
 
-#include "lapiz/shared/objects/RegistrationHelper.hpp"
+#include "lapiz/objects/RegistrationHelper.hpp"
 
 DEFINE_TYPE(MultiplayerExtensions::Installers, GameInstaller);
 

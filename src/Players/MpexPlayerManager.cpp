@@ -1,7 +1,8 @@
+#include "multiplayer-core/Networking/MultiplayerTypes.hpp"
 #include "Players/MpexPlayerManager.hpp"
 #include "config.hpp"
 
-#include "custom-types/shared/delegate.hpp"
+#include "custom-types/delegate.hpp"
 #include "System/Action_1.hpp"
 DEFINE_TYPE(MultiplayerExtensions::Players, MpexPlayerManager);
 
@@ -28,14 +29,14 @@ namespace MultiplayerExtensions::Players {
         _sessionManagerEvents->PlayerConnectedEvent -= {&MpexPlayerManager::HandlePlayerConnected, this};
     }
 
-    void MpexPlayerManager::HandlePlayerConnected(GlobalNamespace::IConnectedPlayer* player) {
+    void MpexPlayerManager::HandlePlayerConnected(GlobalNamespace::IBeatSaberConnectedPlayer* player) {
         auto packet = MpexPlayerData::New_ctor();
         packet->playerColor = config.playerColor;
         _packetSerializer->Send(packet);
     }
 
-    void MpexPlayerManager::HandlePlayerData(MpexPlayerData* packet, GlobalNamespace::IConnectedPlayer* player) {
-        _playerData->set_Item(player->get_userId(), packet);
+    void MpexPlayerManager::HandlePlayerData(MpexPlayerData* packet, GlobalNamespace::IBeatSaberConnectedPlayer* player) {
+        _playerData->set_Item(MultiplayerCore::ConnectedPlayer(player)->get_userId(), packet);
         PlayerConnectedEvent.invoke(player, packet);
     }
 

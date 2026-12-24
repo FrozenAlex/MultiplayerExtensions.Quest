@@ -11,3 +11,8 @@ tombstone_*
 .vscode/
 .cache/*
 *.qmod
+/qpm.settings.json
+/toolchain.json
+/ndkpath.txt
+/*.qpkg
+!/cmake/*.cmake

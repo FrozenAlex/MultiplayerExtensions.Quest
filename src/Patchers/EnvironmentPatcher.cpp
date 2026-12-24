@@ -21,8 +21,8 @@
 #include "Zenject/ZenjectBinding.hpp"
 #include "Zenject/Internal/ZenUtilInternal.hpp"
 
-#include "custom-types/shared/delegate.hpp"
-#include "songcore/shared/SongCore.hpp"
+#include "custom-types/delegate.hpp"
+#include "songcore/SongCore.hpp"
 #include <regex>
 
 DEFINE_TYPE(MultiplayerExtensions::Patchers, EnvironmentPatcher);
@@ -55,9 +55,9 @@ namespace MultiplayerExtensions::Patchers {
 
             if (sceneName->Contains("Environment") && !sceneName->Contains("Multiplayer")) {
                 for (auto mb : monoBehaviours) {
-                    auto binding = il2cpp_utils::try_cast<Zenject::ZenjectBinding>(mb).value_or(nullptr);
+                    auto binding = i2c::try_cast<Zenject::ZenjectBinding*>(mb);
                     if (binding) {
-                        auto lightWithIdManagerItr = std::find_if(binding->_components.begin(), binding->_components.end(), [](auto c){ return c.template try_cast<GlobalNamespace::LightWithIdManager>().has_value(); });
+                        auto lightWithIdManagerItr = std::find_if(binding->_components.begin(), binding->_components.end(), [](auto c){ return static_cast<bool>(c.template try_cast<GlobalNamespace::LightWithIdManager>()); });
                         if (lightWithIdManagerItr != binding->_components.end()) removedBehaviours->Add(mb);
                     }
                 }
@@ -146,7 +146,7 @@ namespace MultiplayerExtensions::Patchers {
             // Check if the list contains the LightPairRotationEventEffect which is used for the track lane ring lights, and if so, set _chromaInjected to false since this likely means it's not chroma injection
             bool hasLightPairRotationEventEffect = false;
             for (auto mb : _behavioursToInject) {
-                if (il2cpp_utils::try_cast<GlobalNamespace::LightPairRotationEventEffect>(mb).has_value()) {
+                if ((i2c::try_cast<GlobalNamespace::LightPairRotationEventEffect*>(mb) != nullptr)) {
                     _chromaInjected = false;
                     break;
                 }
@@ -172,11 +172,11 @@ namespace MultiplayerExtensions::Patchers {
     }
 
     bool EnvironmentPatcher::IHateChromaTrackLaneRingInjection(::System::Object* instance) {
-        auto lightPairOpt = il2cpp_utils::try_cast<GlobalNamespace::LightPairRotationEventEffect>(instance);
+        auto lightPairOpt = i2c::try_cast<GlobalNamespace::LightPairRotationEventEffect*>(instance);
         // TODO: Possibly use event for checking capability
-        if (SongCore::API::Capabilities::IsCapabilityRegistered("Chroma")  && _scenesManager->IsSceneInStack("MultiplayerEnvironment") && config.soloEnvironment && lightPairOpt.has_value())
+        if (SongCore::API::Capabilities::IsCapabilityRegistered("Chroma")  && _scenesManager->IsSceneInStack("MultiplayerEnvironment") && config.soloEnvironment && lightPairOpt)
         {
-            auto lightPair = lightPairOpt.value();
+            auto lightPair = lightPairOpt;
 
             // DEBUG("CHECK BACKTRACE FOR CHROMA PATCH");
             // Paper::Logger::Backtrace(MOD_ID, 10);
@@ -194,7 +194,7 @@ namespace MultiplayerExtensions::Patchers {
 
     void EnvironmentPatcher::InstallEnvironment(Zenject::Context* instance, ListW<Zenject::InstallerBase*> normalInstallers, ListW<System::Type*> normalInstallerTypes, ListW<Zenject::ScriptableObjectInstaller*> scriptableObjectInstallers, ListW<Zenject::MonoInstaller*> installers, ListW<Zenject::MonoInstaller*> installerPrefabs) {
         auto t = instance->get_transform();
-        if (config.soloEnvironment && il2cpp_utils::try_cast<Zenject::GameObjectContext>(instance).has_value() && t->get_name()->Contains("LocalActivePlayer")) {
+        if (config.soloEnvironment && (i2c::try_cast<Zenject::GameObjectContext*>(instance) != nullptr) && t->get_name()->Contains("LocalActivePlayer")) {
             INFO("Installing Environment");
 
             normalInstallers->AddRange(_normalInstallers->i___System__Collections__Generic__IEnumerable_1_T_());
@@ -210,7 +210,7 @@ namespace MultiplayerExtensions::Patchers {
         if (config.soloEnvironment && t->get_name()->Contains("LocalActivePlayer")) {
             auto container = instance->get_Container();
 
-            auto hud = std::find_if(_behavioursToInject.begin(), _behavioursToInject.end(), [](auto x){ return il2cpp_utils::try_cast<GlobalNamespace::CoreGameHUDController>(x).has_value(); });
+            auto hud = std::find_if(_behavioursToInject.begin(), _behavioursToInject.end(), [](auto x){ return (i2c::try_cast<GlobalNamespace::CoreGameHUDController*>(x) != nullptr); });
             if (hud == _behavioursToInject.end()) ERROR("Could not find hud in behavioursToInject");
             container->Unbind<GlobalNamespace::CoreGameHUDController*>();
             container->Bind<GlobalNamespace::CoreGameHUDController*>()->FromInstance(reinterpret_cast<GlobalNamespace::CoreGameHUDController*>(*hud))->AsSingle();

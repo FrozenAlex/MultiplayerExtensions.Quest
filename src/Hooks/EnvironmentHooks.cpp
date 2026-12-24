@@ -29,14 +29,15 @@ MAKE_AUTO_HOOK_MATCH(SceneDecoratorContext_GetInjectableMonoBehaviours, &SceneDe
     } else ERROR("EnvironmentPatcher instance is null {}", fmt::ptr(patcher));
 }
 
-MAKE_AUTO_HOOK_MATCH(GameScenesManager_ActivatePresentedSceneRootObjects, &GameScenesManager::ActivatePresentedSceneRootObjects, void, List_1<StringW>* scenesToPresent) {
+MAKE_AUTO_HOOK_MATCH(GameScenesManager_ActivatePresentedSceneRootObjects, &GameScenesManager::ActivatePresentedSceneRootObjects, void, IEnumerable_1<StringW>* scenesToPresent) {
+    auto filtered = List_1<StringW>::New_ctor(scenesToPresent);
     auto patcher = Patchers::EnvironmentPatcher::get_instance();
     if (patcher) {
         // prefix
-        patcher->PreventEnvironmentActivation(scenesToPresent);
+        patcher->PreventEnvironmentActivation(filtered);
     } else ERROR("EnvironmentPatcher instance is null {}", fmt::ptr(patcher));
 
-    GameScenesManager_ActivatePresentedSceneRootObjects(scenesToPresent);
+    GameScenesManager_ActivatePresentedSceneRootObjects(filtered->i___System__Collections__Generic__IEnumerable_1_T_());
 }
 
 MAKE_AUTO_HOOK_MATCH(GameObjectContext_GetInjectableMonoBehaviours, &GameObjectContext::GetInjectableMonoBehaviours, void, GameObjectContext* self, List_1<::UnityW<::UnityEngine::MonoBehaviour>>* monoBehaviours) {
@@ -83,9 +84,9 @@ MAKE_AUTO_HOOK_MATCH(Context_InstallInstallers_5, static_cast<void (Context::*)(
     auto patcher = Patchers::EnvironmentPatcher::get_instance();
     if (patcher) {
         // prefix
-        if (il2cpp_utils::try_cast<GameObjectContext>(self).has_value())
+        if ((i2c::try_cast<GameObjectContext*>(self) != nullptr))
             patcher->LoveYouCountersPlus(reinterpret_cast<GameObjectContext*>(self));
-        else if (il2cpp_utils::try_cast<SceneDecoratorContext>(self).has_value())
+        else if ((i2c::try_cast<SceneDecoratorContext*>(self) != nullptr))
             patcher->PreventEnvironmentInstall(reinterpret_cast<SceneDecoratorContext*>(self), self->_normalInstallers, self->_normalInstallerTypes, self->_scriptableObjectInstallers, self->_monoInstallers, self->_installerPrefabs);
 
         patcher->InstallEnvironment(self, normalInstallers, normalInstallerTypes, scriptableObjectInstallers, installerPrefabs, installerPrefabs);
@@ -101,7 +102,7 @@ MAKE_AUTO_HOOK_MATCH(Context_InstallSceneBindings, &Context::InstallSceneBinding
     if (patcher) {
         // postfix
         patcher->HideOtherPlayerPlatforms(self);
-        auto gameObjectContextSelf = il2cpp_utils::try_cast<Zenject::GameObjectContext>(self).value_or(nullptr);
+        auto gameObjectContextSelf = i2c::try_cast<Zenject::GameObjectContext*>(self);
         if (gameObjectContextSelf) patcher->ActivateEnvironment(gameObjectContextSelf);
     } else ERROR("EnvironmentPatcher instance is null {}", fmt::ptr(patcher));
 }

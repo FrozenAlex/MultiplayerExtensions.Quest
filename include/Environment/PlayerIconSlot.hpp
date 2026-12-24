@@ -1,6 +1,6 @@
 #pragma once
 
-#include "beatsaber-hook/shared/utils/il2cpp-type-check.hpp"
+#include "beatsaber-hook/types.hpp"
 
 namespace MultiplayerExtensions::Environment {
     enum PlayerIconSlot {
@@ -9,9 +9,9 @@ namespace MultiplayerExtensions::Environment {
 }
 
 template<>
-struct ::il2cpp_utils::il2cpp_type_check::il2cpp_no_arg_class<MultiplayerExtensions::Environment::PlayerIconSlot> {
+struct i2c::type_check::no_arg_class<MultiplayerExtensions::Environment::PlayerIconSlot> {
     static inline Il2CppClass* get() {
-        return classof(int);
+        return i2c::class_of<int>();
     }
 };
 static_assert(sizeof(MultiplayerExtensions::Environment::PlayerIconSlot) == sizeof(int));

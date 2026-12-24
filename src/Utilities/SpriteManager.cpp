@@ -1,7 +1,7 @@
 #include "Utilities/SpriteManager.hpp"
 
 #include "assets.hpp"
-#include "bsml/shared/Helpers/utilities.hpp"
+#include "bsml/Helpers/utilities.hpp"
 DEFINE_TYPE(MultiplayerExtensions::Utilities, SpriteManager);
 
 #define CLEAN_SPRITE(sprite) \
@@ -9,11 +9,14 @@ DEFINE_TYPE(MultiplayerExtensions::Utilities, SpriteManager);
         UnityEngine::Object::Destroy(sprite);\
     sprite = nullptr
 namespace MultiplayerExtensions::Utilities {
+    static UnityEngine::Sprite* LoadAssetSprite(const auto& asset) {
+        return BSML::Utilities::LoadSpriteRaw(ArrayW<uint8_t>(std::vector<uint8_t>(asset.dataStart, asset.dataEnd)));
+    }
     void SpriteManager::Initialize() {
-        _oculusIcon = BSML::Utilities::LoadSpriteRaw(Assets::IconOculus64_png);
-        _steamIcon = BSML::Utilities::LoadSpriteRaw(Assets::IconSteam64_png);
-        _metaIcon = BSML::Utilities::LoadSpriteRaw(Assets::IconMeta64_png);
-        _toasterIcon = BSML::Utilities::LoadSpriteRaw(Assets::IconToaster64_png);
+        _oculusIcon = LoadAssetSprite(Assets::IconOculus64_png);
+        _steamIcon = LoadAssetSprite(Assets::IconSteam64_png);
+        _metaIcon = LoadAssetSprite(Assets::IconMeta64_png);
+        _toasterIcon = LoadAssetSprite(Assets::IconToaster64_png);
     }
 
     void SpriteManager::Dispose() {

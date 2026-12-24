@@ -1,16 +1,18 @@
 #pragma once
 
-#include "custom-types/shared/macros.hpp"
+#include "beatsaber-hook/callback.hpp"
+#include "System/Object.hpp"
+#include "custom-types/macros.hpp"
 
 #include "MpexPlayerData.hpp"
-#include "GlobalNamespace/IMultiplayerSessionManager.hpp"
-#include "GlobalNamespace/IConnectedPlayer.hpp"
+#include "GlobalNamespace/IBeatSaberMultiplayerSessionManager.hpp"
+#include "GlobalNamespace/IBeatSaberConnectedPlayer.hpp"
 #include "Zenject/IInitializable.hpp"
 #include "System/IDisposable.hpp"
 
 #include "Utilities/SessionManagerEventPassthrough.hpp"
 
-#include "multiplayer-core/shared/Networking/MpPacketSerializer.hpp"
+#include "multiplayer-core/Networking/MpPacketSerializer.hpp"
 
 #include "System/Collections/Concurrent/ConcurrentDictionary_2.hpp"
 
@@ -26,11 +28,11 @@ DECLARE_CLASS_CODEGEN_INTERFACES(MultiplayerExtensions::Players, MpexPlayerManag
     DECLARE_CTOR(ctor, MultiplayerCore::Networking::MpPacketSerializer* packetSerializer, Utilities::SessionManagerEventPassthrough* sessionManagerEvents);
 
     public:
-        UnorderedEventCallback<GlobalNamespace::IConnectedPlayer*, MpexPlayerData*> PlayerConnectedEvent;
+        unordered_event_callback<GlobalNamespace::IBeatSaberConnectedPlayer*, MpexPlayerData*> PlayerConnectedEvent;
 
         bool TryGetPlayer(const std::string& userId, MpexPlayerData*& player);
         MpexPlayerData* GetPlayer(const std::string& userId);
     private:
-        void HandlePlayerConnected(GlobalNamespace::IConnectedPlayer* player);
-        void HandlePlayerData(MpexPlayerData* packet, GlobalNamespace::IConnectedPlayer* player);
+        void HandlePlayerConnected(GlobalNamespace::IBeatSaberConnectedPlayer* player);
+        void HandlePlayerData(MpexPlayerData* packet, GlobalNamespace::IBeatSaberConnectedPlayer* player);
 };

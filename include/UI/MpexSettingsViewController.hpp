@@ -1,9 +1,10 @@
 #pragma once
 
-#include "custom-types/shared/macros.hpp"
-#include "lapiz/shared/macros.hpp"
-#include "bsml/shared/macros.hpp"
-#include "bsml/shared/BSML/Components/Settings/ToggleSetting.hpp"
+#include "System/Object.hpp"
+#include "custom-types/macros.hpp"
+#include "lapiz/macros.hpp"
+#include "bsml/macros.hpp"
+#include "bsml/BSML/Components/Settings/ToggleSetting.hpp"
 
 #include "HMUI/ViewController.hpp"
 

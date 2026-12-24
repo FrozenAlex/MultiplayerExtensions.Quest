@@ -6,11 +6,11 @@
 
 #include "GlobalNamespace/MultiplayerLobbyAvatarPlaceManager.hpp"
 #include "GlobalNamespace/ILobbyStateDataModel.hpp"
-#include "GlobalNamespace/IConnectedPlayer.hpp"
+#include "GlobalNamespace/IBeatSaberConnectedPlayer.hpp"
 
 MAKE_AUTO_HOOK_MATCH(MultiplayerLobbyAvatarPlaceManager_SpawnAllPlaces, &::GlobalNamespace::MultiplayerLobbyAvatarPlaceManager::SpawnAllPlaces, void, GlobalNamespace::MultiplayerLobbyAvatarPlaceManager* self) {
     auto patcher = MultiplayerExtensions::Patchers::AvatarPlacePatcher::get_instance();
-    int sortIndex = self->_lobbyStateDataModel->get_localPlayer()->get_sortIndex();
+    int sortIndex = MultiplayerCore::ConnectedPlayer(self->_lobbyStateDataModel->get_localPlayer())->get_sortIndex();
     if (patcher) patcher->SetSortIndex(sortIndex);
 
     MultiplayerLobbyAvatarPlaceManager_SpawnAllPlaces(self);

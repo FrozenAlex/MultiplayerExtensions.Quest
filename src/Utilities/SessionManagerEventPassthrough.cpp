@@ -1,37 +1,23 @@
 #include "Utilities/SessionManagerEventPassthrough.hpp"
-
-#include "System/Action_1.hpp"
-#include "custom-types/shared/delegate.hpp"
-
+#include "custom-types/delegate.hpp"
 DEFINE_TYPE(MultiplayerExtensions::Utilities, SessionManagerEventPassthrough);
-
 namespace MultiplayerExtensions::Utilities {
-    void SessionManagerEventPassthrough::ctor(GlobalNamespace::IMultiplayerSessionManager* sessionManager) {
-        INVOKE_CTOR();
-        _sessionManager = sessionManager;
-
-        _sessionManager->add_playerConnectedEvent(
-            custom_types::MakeDelegate<System::Action_1<GlobalNamespace::IConnectedPlayer*>*>(
-                std::function<void(GlobalNamespace::IConnectedPlayer*)>(
-                    std::bind(&SessionManagerEventPassthrough::InvokePlayerConnectedEvent, this, std::placeholders::_1)
-                )
-            )
-        );
-
-        _sessionManager->add_playerDisconnectedEvent(
-            custom_types::MakeDelegate<System::Action_1<GlobalNamespace::IConnectedPlayer*>*>(
-                std::function<void(GlobalNamespace::IConnectedPlayer*)>(
-                    std::bind(&SessionManagerEventPassthrough::InvokePlayerConnectedEvent, this, std::placeholders::_1)
-                )
-            )
-        );
-    }
-
-    void SessionManagerEventPassthrough::InvokePlayerConnectedEvent(GlobalNamespace::IConnectedPlayer* player) {
-        PlayerConnectedEvent.invoke(player);
-    }
-
-    void SessionManagerEventPassthrough::InvokePlayerDisconnectedEvent(GlobalNamespace::IConnectedPlayer* player) {
-        PlayerDisconnectedEvent.invoke(player);
-    }
+void SessionManagerEventPassthrough::ctor(GlobalNamespace::IBeatSaberMultiplayerSessionManager* sessionManager) {
+    INVOKE_CTOR();
+    _sessionManager = MultiplayerCore::Session(sessionManager);
+    using Player = GlobalNamespace::IBeatSaberConnectedPlayer;
+    using Callback = std::function<void(SessionManagerEventPassthrough*, Player*)>;
+    _connectedDelegate = custom_types::MakeDelegate<System::Action_1<Player*>*>(this, Callback(&SessionManagerEventPassthrough::InvokePlayerConnectedEvent));
+    _disconnectedDelegate = custom_types::MakeDelegate<System::Action_1<Player*>*>(this, Callback(&SessionManagerEventPassthrough::InvokePlayerDisconnectedEvent));
+    _sessionManager->add_playerConnectedEvent(_connectedDelegate);
+    _sessionManager->add_playerDisconnectedEvent(_disconnectedDelegate);
+}
+void SessionManagerEventPassthrough::Dispose() {
+    if (_connectedDelegate) _sessionManager->remove_playerConnectedEvent(_connectedDelegate);
+    if (_disconnectedDelegate) _sessionManager->remove_playerDisconnectedEvent(_disconnectedDelegate);
+    _connectedDelegate = nullptr;
+    _disconnectedDelegate = nullptr;
+}
+void SessionManagerEventPassthrough::InvokePlayerConnectedEvent(GlobalNamespace::IBeatSaberConnectedPlayer* player) { PlayerConnectedEvent.invoke(player); }
+void SessionManagerEventPassthrough::InvokePlayerDisconnectedEvent(GlobalNamespace::IBeatSaberConnectedPlayer* player) { PlayerDisconnectedEvent.invoke(player); }
 }

@@ -10,7 +10,7 @@
 #include "UnityEngine/Transform.hpp"
 #include "UnityEngine/GameObject.hpp"
 
-#include "lapiz/shared/objects/RegistrationHelper.hpp"
+#include "lapiz/objects/RegistrationHelper.hpp"
 
 DEFINE_TYPE(MultiplayerExtensions::Installers, LobbyInstaller);
 

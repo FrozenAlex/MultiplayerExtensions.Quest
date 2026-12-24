@@ -1,3 +1,4 @@
+#include "multiplayer-core/Networking/MultiplayerTypes.hpp"
 #include "Environment/MpexAvatarPlaceLighting.hpp"
 #include "config.hpp"
 
@@ -20,12 +21,12 @@ static constexpr inline UnityEngine::Color lerp(UnityEngine::Color a, UnityEngin
 namespace MultiplayerExtensions::Environment {
     void MpexAvatarPlaceLighting::ctor() {
         INVOKE_CTOR();
-        INVOKE_BASE_CTOR(classof(UnityEngine::MonoBehaviour*));
+        INVOKE_BASE_CTOR(i2c::class_of<UnityEngine::MonoBehaviour*>());
         _lights = ListW<GlobalNamespace::TubeBloomPrePassLight*>::New();
     }
 
-    void MpexAvatarPlaceLighting::Inject(GlobalNamespace::IMultiplayerSessionManager* sessionManager, Utilities::SessionManagerEventPassthrough* sessionManagerEvents, GlobalNamespace::MenuLightsManager* menuLightsManager, Players::MpexPlayerManager* mpexPlayerManager) {
-        _sessionManager = sessionManager;
+    void MpexAvatarPlaceLighting::Inject(GlobalNamespace::IBeatSaberMultiplayerSessionManager* sessionManager, Utilities::SessionManagerEventPassthrough* sessionManagerEvents, GlobalNamespace::MenuLightsManager* menuLightsManager, Players::MpexPlayerManager* mpexPlayerManager) {
+        _sessionManager = MultiplayerCore::Session(sessionManager);
         _sessionManagerEvents = sessionManagerEvents;
         _lightsManager = menuLightsManager;
         _mpexPlayerManager = mpexPlayerManager;
@@ -38,15 +39,15 @@ namespace MultiplayerExtensions::Environment {
 
         if (!_sessionManager || !_sessionManagerEvents || !_lightsManager || !_mpexPlayerManager || !_sessionManager->get_localPlayer()) return;
 
-        if (_sessionManager->get_localPlayer()->get_sortIndex() == _sortIndex) {
+        if (MultiplayerCore::ConnectedPlayer(_sessionManager->get_localPlayer())->get_sortIndex() == _sortIndex) {
             SetColor(config.playerColor, true);
             return;
         }
 
-        for(auto player : ListW<GlobalNamespace::IConnectedPlayer*>(_sessionManager->get_connectedPlayers())) {
-            if (player->get_sortIndex() == _sortIndex) {
+        for(auto player : ListW<GlobalNamespace::IBeatSaberConnectedPlayer*>(_sessionManager->get_connectedPlayers())) {
+            if (MultiplayerCore::ConnectedPlayer(player)->get_sortIndex() == _sortIndex) {
                 Players::MpexPlayerData* mpexPlayer = nullptr;
-                SetColor(_mpexPlayerManager->TryGetPlayer(player->get_userId(), mpexPlayer) ? mpexPlayer->playerColor : Config::defaultPlayerColor, true);
+                SetColor(_mpexPlayerManager->TryGetPlayer(MultiplayerCore::ConnectedPlayer(player)->get_userId(), mpexPlayer) ? mpexPlayer->playerColor : Config::defaultPlayerColor, true);
                 break;
             }
         }
@@ -64,28 +65,28 @@ namespace MultiplayerExtensions::Environment {
         _sessionManagerEvents->PlayerDisconnectedEvent -= {&MpexAvatarPlaceLighting::HandlePlayerDisconnected, this};
     }
 
-    void MpexAvatarPlaceLighting::HandlePlayerData(GlobalNamespace::IConnectedPlayer* player, Players::MpexPlayerData* data) {
-        if (player->get_sortIndex() == _sortIndex)
+    void MpexAvatarPlaceLighting::HandlePlayerData(GlobalNamespace::IBeatSaberConnectedPlayer* player, Players::MpexPlayerData* data) {
+        if (MultiplayerCore::ConnectedPlayer(player)->get_sortIndex() == _sortIndex)
             SetColor(data->playerColor, false);
     }
 
-    void MpexAvatarPlaceLighting::HandlePlayerConnected(GlobalNamespace::IConnectedPlayer* player) {
-        if (player->get_sortIndex() != _sortIndex) return;
+    void MpexAvatarPlaceLighting::HandlePlayerConnected(GlobalNamespace::IBeatSaberConnectedPlayer* player) {
+        if (MultiplayerCore::ConnectedPlayer(player)->get_sortIndex() != _sortIndex) return;
         Players::MpexPlayerData* data = nullptr;
-        if (_mpexPlayerManager->TryGetPlayer(player->get_userId(), data))
+        if (_mpexPlayerManager->TryGetPlayer(MultiplayerCore::ConnectedPlayer(player)->get_userId(), data))
             SetColor(data->playerColor, false);
         else
             SetColor(Config::defaultPlayerColor, false);
     }
 
-    void MpexAvatarPlaceLighting::HandlePlayerDisconnected(GlobalNamespace::IConnectedPlayer* player) {
-        if (player->get_sortIndex() == _sortIndex)
+    void MpexAvatarPlaceLighting::HandlePlayerDisconnected(GlobalNamespace::IBeatSaberConnectedPlayer* player) {
+        if (MultiplayerCore::ConnectedPlayer(player)->get_sortIndex() == _sortIndex)
             SetColor({}, false);
     }
 
     void MpexAvatarPlaceLighting::Update() {
-        auto current = static_cast<Sombrero::FastColor>(GetColor());
-        if (current == _targetColor) return;
+        auto current = GetColor();
+        if (UnityEngine::Color::op_Equality(current, _targetColor)) return;
         if (IsColorVeryCloseToColor(current, _targetColor))
             SetColor(_targetColor);
         else

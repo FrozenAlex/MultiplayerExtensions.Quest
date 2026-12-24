@@ -1,12 +1,13 @@
 #pragma once
 
-#include "custom-types/shared/macros.hpp"
+#include "System/Object.hpp"
+#include "custom-types/macros.hpp"
 
 #include "GlobalNamespace/GameplaySetupViewController.hpp"
 #include "GlobalNamespace/EnvironmentsListModel.hpp"
 #include "System/IDisposable.hpp"
 
-struct Hook_MultiplayerLevelScenesTransitionSetupDataSO_Init;
+struct hook_MultiplayerLevelScenesTransitionSetupDataSO_Init;
 
 DECLARE_CLASS_CODEGEN_INTERFACES(MultiplayerExtensions::Patchers, MenuEnvironmentPatcher, System::Object, System::IDisposable*) {
     DECLARE_INSTANCE_FIELD_PRIVATE(GlobalNamespace::GameplaySetupViewController*, _gameplaySetup);
@@ -18,6 +19,6 @@ DECLARE_CLASS_CODEGEN_INTERFACES(MultiplayerExtensions::Patchers, MenuEnvironmen
     public:
         static MenuEnvironmentPatcher* get_instance();
     private:
-        friend ::Hook_MultiplayerLevelScenesTransitionSetupDataSO_Init;
+        friend ::hook_MultiplayerLevelScenesTransitionSetupDataSO_Init;
         static MenuEnvironmentPatcher* instance;
 };

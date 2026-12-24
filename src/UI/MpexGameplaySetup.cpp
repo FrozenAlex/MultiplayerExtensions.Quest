@@ -3,7 +3,7 @@
 #include "config.hpp"
 #include "assets.hpp"
 
-#include "bsml/shared/BSML.hpp"
+#include "bsml/BSML.hpp"
 
 #include "UnityEngine/Transform.hpp"
 

@@ -2,13 +2,13 @@
 #include "config.hpp"
 #include "assets.hpp"
 
-#include "bsml/shared/BSML.hpp"
+#include "bsml/BSML.hpp"
 
 DEFINE_TYPE(MultiplayerExtensions::UI, MpexSettingsViewController);
 
 namespace MultiplayerExtensions::UI {
     void MpexSettingsViewController::ctor() {
-        INVOKE_BASE_CTOR(classof(HMUI::ViewController*));
+        INVOKE_BASE_CTOR(i2c::class_of<HMUI::ViewController*>());
     }
 
     void MpexSettingsViewController::DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {

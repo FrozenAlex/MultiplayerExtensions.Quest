@@ -1,3 +1,4 @@
+#include "multiplayer-core/Networking/MultiplayerTypes.hpp"
 #include "Environment/MpexPlayerFacadeLighting.hpp"
 #include "config.hpp"
 
@@ -6,7 +7,7 @@
 #include "GlobalNamespace/StandardScoreSyncStateDeltaNetSerializable.hpp"
 #include "GlobalNamespace/IScoreSyncStateManager_5.hpp"
 #include "GlobalNamespace/ConnectedPlayerHelpers.hpp"
-#include "custom-types/shared/delegate.hpp"
+#include "custom-types/delegate.hpp"
 
 DEFINE_TYPE(MultiplayerExtensions::Environment, MpexPlayerFacadeLighting);
 
@@ -20,7 +21,7 @@ static constexpr inline UnityEngine::Color lerp(UnityEngine::Color a, UnityEngin
 }
 
 namespace MultiplayerExtensions::Environment {
-    void MpexPlayerFacadeLighting::Inject(GlobalNamespace::IConnectedPlayer* connectedPlayer, GlobalNamespace::MultiplayerController* multiplayerController, GlobalNamespace::IScoreSyncStateManager* scoreProvider, GlobalNamespace::MultiplayerLeadPlayerProvider* leadPlayerProvider) {
+    void MpexPlayerFacadeLighting::Inject(GlobalNamespace::IBeatSaberConnectedPlayer* connectedPlayer, GlobalNamespace::MultiplayerController* multiplayerController, GlobalNamespace::IScoreSyncStateManager* scoreProvider, GlobalNamespace::MultiplayerLeadPlayerProvider* leadPlayerProvider) {
         _connectedPlayer = connectedPlayer;
         _multiplayerController = multiplayerController;
         _scoreProvider = scoreProvider;
@@ -29,24 +30,23 @@ namespace MultiplayerExtensions::Environment {
 
     void MpexPlayerFacadeLighting::OnEnable() {
         _gameplayAnimator = GetComponentInChildren<GlobalNamespace::MultiplayerGameplayAnimator*>();
-        _syncState = _scoreProvider->i___GlobalNamespace__IScoreSyncStateManager_5___GlobalNamespace__StandardScoreSyncState___GlobalNamespace__StandardScoreSyncState_Score_int32_t___GlobalNamespace__StandardScoreSyncStateNetSerializable____GlobalNamespace__StandardScoreSyncStateDeltaNetSerializable__()->GetSyncStateForPlayer(_connectedPlayer);
+        _syncState = _scoreProvider->i___GlobalNamespace__IScoreSyncStateManager_5___GlobalNamespace__StandardScoreSyncState___GlobalNamespace__StandardScoreSyncState_Score_int32_t___GlobalNamespace__StandardScoreSyncStateNetSerializable____GlobalNamespace__StandardScoreSyncStateDeltaNetSerializable__()->GetSyncStateForPlayer(MultiplayerCore::ConnectedPlayer(_connectedPlayer));
         _handleLeaderSelectedAction = custom_types::MakeDelegate<System::Action_1<StringW>*>(
-            std::function<void(StringW)>(
-                std::bind(&MpexPlayerFacadeLighting::HandleNewLeaderWasSelected, this, std::placeholders::_1)
-            )
+            this, std::function<void(MpexPlayerFacadeLighting*, StringW)>(&MpexPlayerFacadeLighting::HandleNewLeaderWasSelected)
         );
         _leadPlayerProvider->add_newLeaderWasSelectedEvent(_handleLeaderSelectedAction);
     }
 
     void MpexPlayerFacadeLighting::OnDisable() {
         _leadPlayerProvider->remove_newLeaderWasSelectedEvent(_handleLeaderSelectedAction);
+        _handleLeaderSelectedAction = nullptr;
     }
 
     void MpexPlayerFacadeLighting::Update() {
         using namespace GlobalNamespace;
         if (_multiplayerController->get_state() == MultiplayerController::State::Gameplay &&
-            !ConnectedPlayerHelpers::IsFailed(_connectedPlayer)) {
-                auto combo = _syncState->GetState(StandardScoreSyncState::Score::Combo, _syncState->get_player()->get_offsetSyncTime());
+            !ConnectedPlayerHelpers::IsFailed(MultiplayerCore::ConnectedPlayer(_connectedPlayer))) {
+                auto combo = _syncState->GetState(StandardScoreSyncState::Score::Combo, MultiplayerCore::ConnectedPlayer(_syncState->get_player())->get_offsetSyncTime());
                 if (combo > _highestCombo)
                     _highestCombo = combo;
 
@@ -58,7 +58,7 @@ namespace MultiplayerExtensions::Environment {
     }
 
     void MpexPlayerFacadeLighting::HandleNewLeaderWasSelected(StringW userId) {
-        _isLeading = userId == _connectedPlayer->get_userId();
+        _isLeading = userId == MultiplayerCore::ConnectedPlayer(_connectedPlayer)->get_userId();
     }
 
     void MpexPlayerFacadeLighting::SetLights(UnityEngine::Color color) {
